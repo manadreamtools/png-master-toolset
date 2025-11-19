@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>PNG Master Toolset — by ManaDream.in</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #09090b; color: #e4e4e7; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #18181b; }
+        ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #52525b; }
+
+        .canvas-container {
+            background-image: 
+                linear-gradient(45deg, #18181b 25%, transparent 25%), 
+                linear-gradient(-45deg, #18181b 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #18181b 75%), 
+                linear-gradient(-45deg, transparent 75%, #18181b 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        }
+
+        /* Range Slider Styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #8b5cf6;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(139, 92, 246, 0.3);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #27272a;
+            border-radius: 2px;
+        }
+
+        #selection-box {
+            border: 2px dashed #8b5cf6;
+            background-color: rgba(139, 92, 246, 0.2);
+            position: absolute;
+            display: none;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .loading-pulse {
+            animation: pulse-violet 2s infinite;
+        }
+        @keyframes pulse-violet {
+            0% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(139, 92, 246, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0); }
+        }
+        
+        /* Hide Scrollbar for Chrome, Safari and Opera */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        /* Hide scrollbar for IE, Edge and Firefox */
+        .no-scrollbar {
+            -ms-overflow-style: none;  /* IE and Edge */
+            scrollbar-width: none;  /* Firefox */
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden bg-zinc-950 text-zinc-200 select-none">
+
+    <!-- Header -->
+    <header class="h-16 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between px-4 md:px-6 z-20 shrink-0">
+        <div class="flex items-center gap-3">
+            <div class="bg-violet-600 p-2 rounded-lg shadow-lg shadow-violet-900/20">
+                <i data-lucide="layers" class="text-white h-5 w-5 md:h-6 md:w-6"></i>
+            </div>
+            <!-- Updated H1 to include "PNG Master Toolset — by ManaDream.in" -->
+            <h1 class="text-lg md:text-xl font-semibold text-white tracking-tight">PNG Master Toolset <span class="text-sm font-normal text-zinc-400 hidden md:inline">— by ManaDream.in</span></h1>
+        </div>
+
+        <div class="flex items-center gap-2 md:gap-3">
+            <button onclick="undo()" id="undoBtn" class="p-2 hover:bg-zinc-800 rounded text-zinc-400 disabled:opacity-30 transition" disabled title="Undo (Ctrl+Z)">
+                <i data-lucide="undo-2" class="w-5 h-5"></i>
+            </button>
+            <button onclick="redo()" id="redoBtn" class="p-2 hover:bg-zinc-800 rounded text-zinc-400 disabled:opacity-30 transition" disabled title="Redo (Ctrl+Y)">
+                <i data-lucide="redo-2" class="w-5 h-5"></i>
+            </button>
+            <button onclick="clearCanvas()" id="clearBtn" class="p-2 hover:bg-red-900/20 rounded text-zinc-400 hover:text-red-400 disabled:opacity-30 transition" disabled title="Delete Image">
+                <i data-lucide="trash-2" class="w-5 h-5"></i>
+            </button>
+            <div class="h-6 w-px bg-zinc-700 mx-1 hidden md:block"></div>
+            <button onclick="triggerUpload()" class="bg-zinc-800 hover:bg-zinc-700 text-white p-2 md:px-4 md:py-2 rounded-md text-sm font-medium transition flex items-center gap-2">
+                <i data-lucide="upload" class="w-4 h-4"></i> <span class="hidden md:inline">Upload</span>
+            </button>
+            <button onclick="showDownloadModal()" class="bg-violet-600 hover:bg-violet-500 text-white p-2 md:px-4 md:py-2 rounded-md text-sm font-medium transition flex items-center gap-2 shadow-lg shadow-violet-900/20">
+                <i data-lucide="download" class="w-4 h-4"></i> <span class="hidden md:inline">Export</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <div class="flex flex-1 overflow-hidden flex-col-reverse md:flex-row">
+        
+        <!-- Navigation Bar (Bottom on Mobile, Left Sidebar on Desktop) -->
+        <aside class="bg-zinc-900 border-t md:border-t-0 md:border-r border-zinc-800 flex flex-row md:flex-col items-center justify-evenly md:justify-start py-2 md:py-4 gap-1 md:gap-4 z-30 shrink-0 w-full md:w-20 h-16 md:h-full overflow-x-auto md:overflow-x-visible no-scrollbar px-2 md:px-0">
+            <!-- Auto BG Tool -->
+            <button onclick="autoRemoveBackground()" class="tool-btn group relative p-3 rounded-xl hover:bg-zinc-800 text-zinc-400 hover:text-yellow-400 transition shrink-0" id="btn-auto-bg" title="Auto Remove Background">
+                <i data-lucide="zap" class="w-6 h-6"></i>
+                <span class="absolute left-1/2 -translate-x-1/2 md:left-full md:translate-x-0 top-[-40px] md:top-auto md:ml-2 bg-zinc-800 text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap border border-zinc-700 z-50 shadow-xl">Auto BG Remove</span>
+            </button>
+
+            <div class="w-px h-8 md:w-10 md:h-px bg-zinc-800 my-0 md:my-1 shrink-0"></div>
+
+            <button onclick="setTool('crop')" class="tool-btn group relative p-3 rounded-xl hover:bg-zinc-800 text-zinc-400 hover:text-violet-400 transition shrink-0" id="btn-crop">
+                <i data-lucide="crop" class="w-6 h-6"></i>
+                <span class="absolute left-1/2 -translate-x-1/2 md:left-full md:translate-x-0 top-[-40px] md:top-auto md:ml-2 bg-zinc-800 text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap border border-zinc-700 z-50 shadow-xl">Crop</span>
+            </button>
+            <button onclick="setTool('resize')" class="tool-btn group relative p-3 rounded-xl hover:bg-zinc-800 text-zinc-400 hover:text-violet-400 transition shrink-0" id="btn-resize">
+                <i data-lucide="scaling" class="w-6 h-6"></i>
+                <span class="absolute left-1/2 -translate-x-1/2 md:left-full md:translate-x-0 top-[-40px] md:top-auto md:ml-2 bg-zinc-800 text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap border border-zinc-700 z-50 shadow-xl">Resize</span>
+            </button>
+            <button onclick="setTool('color')" class="tool-btn group relative p-3 rounded-xl hover:bg-zinc-800 text-zinc-400 hover:text-violet-400 transition shrink-0" id="btn-color">
+                <i data-lucide="palette" class="w-6 h-6"></i>
+                <span class="absolute left-1/2 -translate-x-1/2 md:left-full md:translate-x-0 top-[-40px] md:top-auto md:ml-2 bg-zinc-800 text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap border border-zinc-700 z-50 shadow-xl">Colors</span>
+            </button>
+            <button onclick="setTool('eraser')" class="tool-btn group relative p-3 rounded-xl hover:bg-zinc-800 text-zinc-400 hover:text-violet-400 transition shrink-0" id="btn-eraser">
+                <i data-lucide="wand-2" class="w-6 h-6"></i>
+                <span class="absolute left-1/2 -translate-x-1/2 md:left-full md:translate-x-0 top-[-40px] md:top-auto md:ml-2 bg-zinc-800 text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap border border-zinc-700 z-50 shadow-xl">Magic Eraser</span>
+            </button>
+            
+             <div class="w-px h-8 md:w-10 md:h-px bg-zinc-800 my-0 md:my-1 shrink-0"></div>
+
+            <!-- New History Tool -->
+            <button onclick="setTool('history')" class="tool-btn group relative p-3 rounded-xl hover:bg-zinc-800 text-zinc-400 hover:text-violet-400 transition shrink-0" id="btn-history">
+                <i data-lucide="history" class="w-6 h-6"></i>
+                <span class="absolute left-1/2 -translate-x-1/2 md:left-full md:translate-x-0 top-[-40px] md:top-auto md:ml-2 bg-zinc-800 text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap border border-zinc-700 z-50 shadow-xl">History</span>
+            </button>
+        </aside>
+
+        <!-- Main Work Area -->
+        <main class="flex-1 flex relative bg-zinc-950 overflow-hidden">
+            
+            <!-- Tool Settings Panel (Drawer on Mobile) -->
+            <div id="tools-panel" class="absolute inset-0 md:relative md:w-80 bg-zinc-900/95 md:bg-zinc-900 backdrop-blur-md md:backdrop-blur-none border-r border-zinc-800 p-6 flex flex-col gap-6 overflow-y-auto z-20 hidden shadow-2xl md:shadow-none">
+                <div class="flex justify-between items-center border-b border-zinc-800 pb-4">
+                    <h2 id="panel-title" class="font-semibold text-white text-lg">Tools</h2>
+                    <button onclick="closePanel()" class="p-1 hover:bg-zinc-800 rounded-full text-zinc-400 hover:text-white transition"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+
+                <!-- Resize Controls -->
+                <div id="control-resize" class="hidden tool-control flex-col gap-4">
+                    <div class="space-y-4">
+                        <label class="text-xs font-bold text-zinc-400 uppercase tracking-wider">Dimensions</label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="text-xs text-zinc-500 mb-1 block">Width (px)</label>
+                                <input type="number" id="resize-w" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-sm focus:border-violet-500 outline-none text-center font-mono">
+                            </div>
+                            <div>
+                                <label class="text-xs text-zinc-500 mb-1 block">Height (px)</label>
+                                <input type="number" id="resize-h" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-sm focus:border-violet-500 outline-none text-center font-mono">
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 bg-zinc-950 p-3 rounded-lg border border-zinc-800">
+                            <input type="checkbox" id="aspect-ratio" checked class="w-4 h-4 rounded bg-zinc-800 border-zinc-700 text-violet-600 focus:ring-violet-500 focus:ring-offset-0">
+                            <label for="aspect-ratio" class="text-sm text-zinc-300 select-none font-medium">Maintain Aspect Ratio</label>
+                        </div>
+                        <button onclick="applyResize()" class="w-full bg-violet-600 hover:bg-violet-500 text-white py-3 rounded-lg text-sm font-medium mt-2 transition transform active:scale-95">Apply Resize</button>
+                    </div>
+                </div>
+
+                <!-- Color Controls -->
+                <div id="control-color" class="hidden tool-control flex-col gap-6">
+                    <div class="space-y-2">
+                        <div class="flex justify-between text-xs mb-1 font-medium text-zinc-400"><span>Brightness</span> <span id="val-brightness" class="text-white font-mono">100%</span></div>
+                        <input type="range" min="0" max="200" value="100" oninput="updateFilter('brightness', this.value)">
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex justify-between text-xs mb-1 font-medium text-zinc-400"><span>Contrast</span> <span id="val-contrast" class="text-white font-mono">100%</span></div>
+                        <input type="range" min="0" max="200" value="100" oninput="updateFilter('contrast', this.value)">
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex justify-between text-xs mb-1 font-medium text-zinc-400"><span>Saturation</span> <span id="val-saturate" class="text-white font-mono">100%</span></div>
+                        <input type="range" min="0" max="200" value="100" oninput="updateFilter('saturate', this.value)">
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex justify-between text-xs mb-1 font-medium text-zinc-400"><span>Hue Rotate</span> <span id="val-hue" class="text-white font-mono">0deg</span></div>
+                        <input type="range" min="0" max="360" value="0" oninput="updateFilter('hue-rotate', this.value)">
+                    </div>
+                    <div class="pt-2 space-y-2">
+                        <button onclick="commitFilters()" class="w-full bg-violet-600 hover:bg-violet-500 text-white py-3 rounded-lg text-sm font-medium transition transform active:scale-95 shadow-lg shadow-violet-900/20">Apply Filters</button>
+                        <button onclick="resetFilters()" class="w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 py-3 rounded-lg text-sm font-medium transition">Reset Sliders</button>
+                    </div>
+                </div>
+
+                <!-- Crop Controls -->
+                <div id="control-crop" class="hidden tool-control flex-col gap-4">
+                    <div class="bg-zinc-950 p-4 rounded-xl border border-zinc-800">
+                         <p class="text-sm text-zinc-400 leading-relaxed text-center">
+                            Drag directly on the image to create a selection box.
+                        </p>
+                    </div>
+                    <button onclick="applyCrop()" class="w-full bg-violet-600 hover:bg-violet-500 text-white py-3 rounded-lg text-sm font-medium transition transform active:scale-95 shadow-lg shadow-violet-900/20">Apply Crop</button>
+                    <button onclick="cancelCrop()" class="w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 py-3 rounded-lg text-sm font-medium transition">Cancel Selection</button>
+                </div>
+
+                <!-- Eraser Controls -->
+                <div id="control-eraser" class="hidden tool-control flex-col gap-4">
+                    <div class="bg-zinc-950 p-4 rounded-xl border border-zinc-800">
+                        <p class="text-sm text-zinc-400 leading-relaxed text-center">
+                            Tap any color on the image to remove it instantly.
+                        </p>
+                    </div>
+                    <div class="space-y-3 pt-2">
+                        <div class="flex justify-between text-xs mb-1 font-medium text-zinc-400"><span>Tolerance</span> <span id="val-tolerance" class="text-white font-mono">15%</span></div>
+                        <input type="range" id="tolerance" min="0" max="100" value="15" oninput="document.getElementById('val-tolerance').innerText = this.value + '%'">
+                        <p class="text-xs text-zinc-500 mt-1 text-center">Higher tolerance removes more shades.</p>
+                    </div>
+                </div>
+
+                <!-- History Panel -->
+                <div id="control-history" class="hidden tool-control flex-col gap-4">
+                    <div class="flex justify-between items-center">
+                        <p class="text-xs font-bold text-zinc-500 uppercase tracking-wider">Session Timeline</p>
+                        <span class="text-xs text-zinc-600" id="history-count">0 versions</span>
+                    </div>
+                    
+                    <div id="history-list" class="flex flex-col gap-3 overflow-y-auto pr-1 -mr-2 pb-4 no-scrollbar" style="max-height: calc(100vh - 200px);">
+                        <!-- Items will be injected here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Canvas Wrapper -->
+            <div class="flex-1 flex items-center justify-center relative p-4 md:p-8 overflow-auto canvas-container" id="canvas-wrapper">
+                
+                <!-- Empty State -->
+                <div id="empty-state" class="text-center pointer-events-none">
+                    <div class="bg-zinc-800/50 p-6 rounded-full inline-block mb-4">
+                        <i data-lucide="image-plus" class="w-10 h-10 md:w-12 md:h-12 text-zinc-600"></i>
+                    </div>
+                    <h3 class="text-lg font-medium text-zinc-300">No image loaded</h3>
+                    <p class="text-zinc-500 text-sm mt-2">Upload an image to start editing</p>
+                </div>
+
+                <canvas id="mainCanvas" class="shadow-2xl hidden max-w-full max-h-full object-contain border border-zinc-700/50 rounded-sm"></canvas>
+                
+                <!-- Crop Selection Box -->
+                <div id="selection-box"></div>
+            </div>
+
+            <!-- Zoom Controls -->
+            <div class="absolute bottom-4 right-4 md:bottom-6 md:right-6 bg-zinc-900/90 backdrop-blur border border-zinc-800 rounded-lg flex items-center p-1 shadow-xl z-10">
+                <button onclick="zoom(-0.1)" class="p-2 hover:bg-zinc-800 rounded text-zinc-400"><i data-lucide="minus" class="w-4 h-4"></i></button>
+                <span id="zoom-level" class="text-xs w-10 md:w-12 text-center font-mono text-zinc-300">100%</span>
+                <button onclick="zoom(0.1)" class="p-2 hover:bg-zinc-800 rounded text-zinc-400"><i data-lucide="plus" class="w-4 h-4"></i></button>
+                <button onclick="fitZoom()" class="p-2 hover:bg-zinc-800 rounded text-zinc-400 border-l border-zinc-700 ml-1 pl-3" title="Fit to Screen"><i data-lucide="maximize" class="w-4 h-4"></i></button>
+            </div>
+        </main>
+    </div>
+
+    <!-- Hidden Input -->
+    <input type="file" id="fileInput" accept="image/*" class="hidden" onchange="handleFileSelect(event)">
+
+    <!-- Download Modal -->
+    <div id="download-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 backdrop-blur-sm px-4">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md p-6 shadow-2xl transform scale-100 transition-all">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-lg font-semibold text-white">Export Image</h3>
+                <button onclick="document.getElementById('download-modal').style.display='none'" class="text-zinc-500 hover:text-white p-2"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            
+            <div class="space-y-5">
+                <div>
+                    <label class="block text-xs font-bold text-zinc-500 mb-3 uppercase tracking-wider">Format</label>
+                    <div class="grid grid-cols-3 gap-3">
+                        <button onclick="selectFormat('png')" id="fmt-png" class="fmt-btn bg-violet-600 text-white p-3 rounded-xl text-sm font-medium border border-transparent shadow-lg shadow-violet-900/20 transition">PNG</button>
+                        <button onclick="selectFormat('jpeg')" id="fmt-jpeg" class="fmt-btn bg-zinc-800 text-zinc-300 hover:bg-zinc-700 p-3 rounded-xl text-sm font-medium border border-zinc-700 transition">JPG</button>
+                        <button onclick="selectFormat('webp')" id="fmt-webp" class="fmt-btn bg-zinc-800 text-zinc-300 hover:bg-zinc-700 p-3 rounded-xl text-sm font-medium border border-zinc-700 transition">WebP</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-zinc-500 mb-3 uppercase tracking-wider">Filename</label>
+                    <input type="text" id="filename-input" value="edited-image" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-sm text-white focus:border-violet-500 outline-none transition">
+                </div>
+
+                <div id="quality-control" class="hidden">
+                    <div class="flex justify-between text-xs mb-2 text-zinc-400 font-medium"><span>Quality</span> <span id="quality-val" class="text-white">90%</span></div>
+                    <input type="range" min="10" max="100" value="90" oninput="document.getElementById('quality-val').innerText = this.value + '%'" id="quality-slider">
+                </div>
+                
+                <button onclick="downloadImage()" class="w-full bg-white hover:bg-zinc-200 text-black py-4 rounded-xl font-bold shadow-lg mt-2 transition transform active:scale-95">Save to Device</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="delete-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center z-50 backdrop-blur-sm px-4">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-sm p-6 shadow-2xl transform scale-100 transition-all text-center">
+            <div class="bg-red-900/20 p-4 rounded-full inline-flex items-center justify-center mb-4">
+                <i data-lucide="alert-triangle" class="w-8 h-8 text-red-500"></i>
+            </div>
+            <h3 class="text-lg font-semibold text-white mb-2">Delete Image?</h3>
+            <p class="text-zinc-400 text-sm mb-6">This will remove the current image and clear your history. This action cannot be undone.</p>
+            
+            <div class="flex gap-3">
+                <button onclick="document.getElementById('delete-modal').style.display='none'" class="flex-1 bg-zinc-800 hover:bg-zinc-700 text-white py-3 rounded-xl font-medium transition">Cancel</button>
+                <button onclick="confirmDelete()" class="flex-1 bg-red-600 hover:bg-red-500 text-white py-3 rounded-xl font-medium shadow-lg shadow-red-900/20 transition">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Icons ---
+        lucide.createIcons();
+
+        // --- State ---
+        const canvas = document.getElementById('mainCanvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const wrapper = document.getElementById('canvas-wrapper');
+        const selectionBox = document.getElementById('selection-box');
+        
+        let currentImage = null;
+        let currentTool = null;
+        let scale = 1;
+        let history = [];
+        let historyIndex = -1;
+        let fileName = 'image';
+
+        // Mouse Selection State
+        let isDragging = false;
+        let startX, startY;
+        let selectionRect = null;
+
+        // Filter State
+        let filters = {
+            brightness: 100,
+            contrast: 100,
+            saturate: 100,
+            hue: 0
+        };
+
+        // --- Core Functions ---
+
+        function triggerUpload() {
+            document.getElementById('fileInput').click();
+        }
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                fileName = file.name.split('.')[0];
+                document.getElementById('filename-input').value = fileName + '-edit';
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        initCanvas(img);
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function initCanvas(img) {
+            // Reset everything
+            canvas.width = img.width;
+            canvas.height = img.height;
+            ctx.drawImage(img, 0, 0);
+            
+            currentImage = img;
+            history = [];
+            saveState();
+            
+            canvas.classList.remove('hidden');
+            document.getElementById('empty-state').classList.add('hidden');
+            document.getElementById('clearBtn').disabled = false;
+            
+            fitZoom();
+            setTool(null); // clear tools
+            updateResizeInputs();
+        }
+
+        function clearCanvas() {
+            if (!currentImage) return;
+            // Show custom modal instead of browser confirm
+            document.getElementById('delete-modal').style.display = 'flex';
+            lucide.createIcons(); // Refresh icons in modal
+        }
+
+        function confirmDelete() {
+            // Perform the actual deletion
+            canvas.width = 0;
+            canvas.height = 0;
+            currentImage = null;
+            
+            // Reset History
+            history = [];
+            historyIndex = -1;
+            updateUndoRedoButtons();
+            if (currentTool === 'history') renderHistoryList();
+            
+            // UI Resets
+            canvas.classList.add('hidden');
+            document.getElementById('empty-state').classList.remove('hidden');
+            document.getElementById('clearBtn').disabled = true;
+            document.getElementById('filename-input').value = 'edited-image';
+            document.getElementById('delete-modal').style.display = 'none';
+            
+            // Close tools
+            setTool(null);
+        }
+
+        function saveState() {
+            // Remove any future history if we are in the middle of the stack
+            if (historyIndex < history.length - 1) {
+                history = history.slice(0, historyIndex + 1);
+            }
+            history.push(canvas.toDataURL());
+            historyIndex++;
+            updateUndoRedoButtons();
+            
+            if (currentTool === 'history') renderHistoryList();
+        }
+
+        function undo() {
+            if (historyIndex > 0) {
+                historyIndex--;
+                loadHistoryState();
+            }
+        }
+
+        function redo() {
+            if (historyIndex < history.length - 1) {
+                historyIndex++;
+                loadHistoryState();
+            }
+        }
+
+        function jumpToHistory(index) {
+            if (index >= 0 && index < history.length) {
+                historyIndex = index;
+                loadHistoryState();
+            }
+        }
+
+        function loadHistoryState() {
+            const img = new Image();
+            img.onload = () => {
+                canvas.width = img.width;
+                canvas.height = img.height;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0);
+                updateResizeInputs();
+                updateUndoRedoButtons();
+                if (currentTool === 'history') renderHistoryList();
+            };
+            img.src = history[historyIndex];
+        }
+
+        function updateUndoRedoButtons() {
+            document.getElementById('undoBtn').disabled = historyIndex <= 0;
+            document.getElementById('redoBtn').disabled = historyIndex >= history.length - 1;
+        }
+
+        function renderHistoryList() {
+            const container = document.getElementById('history-list');
+            const countLabel = document.getElementById('history-count');
+            container.innerHTML = '';
+            countLabel.innerText = `${history.length} versions`;
+
+            // Display newest first (reverse loop)
+            for (let i = history.length - 1; i >= 0; i--) {
+                const dataUrl = history[i];
+                const isActive = i === historyIndex;
+                
+                const item = document.createElement('div');
+                item.className = `
+                    flex items-center gap-3 p-2 rounded-lg border border-zinc-800 bg-zinc-950 cursor-pointer hover:bg-zinc-800 transition group
+                    ${isActive ? 'ring-1 ring-violet-500 border-violet-500/50 bg-violet-900/10' : ''}
+                `;
+                
+                const img = document.createElement('img');
+                img.src = dataUrl;
+                img.className = "w-12 h-12 rounded object-cover bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4IiBoZWlnaHQ9IjgiPjxyZWN0IHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiMxODE4MWIiLz48cGF0aCBkPSJNMCAwSDRWMHoiIGZpbGw9IiMyNzI3MmEiLz48cGF0aCBkPSJNNDQgSDhWNHoiIGZpbGw9IiMyNzI3MmEiLz48L3N2Zz4=')]";
+                
+                const info = document.createElement('div');
+                info.className = "flex-1 min-w-0";
+                
+                const title = document.createElement('p');
+                title.className = `text-sm font-medium truncate ${isActive ? 'text-violet-300' : 'text-zinc-300'}`;
+                
+                // Determine label based on index
+                if (i === 0) title.innerText = "Original";
+                else title.innerText = `Edit #${i}`;
+                
+                const status = document.createElement('p');
+                status.className = "text-xs text-zinc-500";
+                status.innerText = isActive ? "Current State" : "Restore this version";
+                
+                info.appendChild(title);
+                info.appendChild(status);
+                
+                item.appendChild(img);
+                item.appendChild(info);
+                
+                if (isActive) {
+                    const icon = document.createElement('i');
+                    icon.setAttribute('data-lucide', 'check');
+                    icon.className = "w-4 h-4 text-violet-400";
+                    item.appendChild(icon);
+                } else {
+                     const icon = document.createElement('i');
+                    icon.setAttribute('data-lucide', 'rotate-ccw');
+                    icon.className = "w-4 h-4 text-zinc-600 group-hover:text-zinc-400";
+                    item.appendChild(icon);
+                }
+
+                item.onclick = () => jumpToHistory(i);
+                container.appendChild(item);
+            }
+            lucide.createIcons();
+        }
+
+
+        // --- Auto Background Removal ---
+
+        function autoRemoveBackground() {
+            if (!currentImage) return alert("Please load an image first.");
+            
+            const btn = document.getElementById('btn-auto-bg');
+            const originalContent = btn.innerHTML;
+            
+            // Loading state
+            btn.innerHTML = `<i data-lucide="loader-2" class="animate-spin w-6 h-6 text-yellow-400"></i>`;
+            btn.disabled = true;
+            lucide.createIcons();
+
+            // Run in timeout to allow UI to render the spinner
+            setTimeout(() => {
+                try {
+                    const width = canvas.width;
+                    const height = canvas.height;
+                    const imageData = ctx.getImageData(0, 0, width, height);
+                    const data = imageData.data;
+                    const tolerance = 20; // Sensitivity for auto-removal
+
+                    // 1. Scan the perimeter to find the dominant background color
+                    const borderColors = {};
+                    const borderPixels = [];
+
+                    // Helper to pack RGB into a string key
+                    const getColorKey = (r, g, b) => `${r},${g},${b}`;
+
+                    // Scan top and bottom rows
+                    for (let x = 0; x < width; x++) {
+                        [0, height - 1].forEach(y => {
+                            const idx = (y * width + x) * 4;
+                            const key = getColorKey(data[idx], data[idx+1], data[idx+2]);
+                            borderColors[key] = (borderColors[key] || 0) + 1;
+                            borderPixels.push({x, y, r: data[idx], g: data[idx+1], b: data[idx+2], a: data[idx+3]});
+                        });
+                    }
+
+                    // Scan left and right columns
+                    for (let y = 0; y < height; y++) {
+                        [0, width - 1].forEach(x => {
+                            const idx = (y * width + x) * 4;
+                            const key = getColorKey(data[idx], data[idx+1], data[idx+2]);
+                            borderColors[key] = (borderColors[key] || 0) + 1;
+                            borderPixels.push({x, y, r: data[idx], g: data[idx+1], b: data[idx+2], a: data[idx+3]});
+                        });
+                    }
+
+                    // Find most frequent color
+                    let dominantColor = null;
+                    let maxCount = 0;
+                    for (const [key, count] of Object.entries(borderColors)) {
+                        if (count > maxCount) {
+                            maxCount = count;
+                            dominantColor = key.split(',').map(Number);
+                        }
+                    }
+
+                    if (!dominantColor) throw new Error("Could not detect background.");
+
+                    const [rRef, gRef, bRef] = dominantColor;
+
+                    // 2. Flood fill starting from all border pixels that match the dominant color
+                    const stack = [];
+                    const visited = new Uint8Array(width * height); // Keep track of visited pixels
+
+                    // Initialize stack with matching border pixels
+                    borderPixels.forEach(p => {
+                        if (colorMatch(p.r, p.g, p.b, p.a, rRef, gRef, bRef, 255, tolerance)) {
+                            stack.push([p.x, p.y]);
+                        }
+                    });
+
+                    // BFS Flood Fill
+                    while (stack.length) {
+                        const [x, y] = stack.pop();
+                        const pixelIndex = y * width + x;
+                        
+                        if (visited[pixelIndex]) continue;
+                        visited[pixelIndex] = 1;
+
+                        // Erase pixel
+                        const dataIdx = pixelIndex * 4;
+                        data[dataIdx + 3] = 0; // Set Alpha to 0
+
+                        // Add neighbors
+                        const neighbors = [
+                            [x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]
+                        ];
+
+                        for (const [nx, ny] of neighbors) {
+                            if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+                                const nIdx = (ny * width + nx) * 4;
+                                const nPixelIndex = ny * width + nx;
+                                
+                                if (!visited[nPixelIndex]) {
+                                    const nr = data[nIdx];
+                                    const ng = data[nIdx+1];
+                                    const nb = data[nIdx+2];
+                                    const na = data[nIdx+3];
+
+                                    // If neighbor matches background color and isn't already transparent
+                                    if (na !== 0 && colorMatch(nr, ng, nb, na, rRef, gRef, bRef, 255, tolerance)) {
+                                        stack.push([nx, ny]);
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    ctx.putImageData(imageData, 0, 0);
+                    saveState();
+
+                } catch (e) {
+                    console.error(e);
+                    alert("Auto-removal failed. Try the manual Magic Eraser tool.");
+                } finally {
+                    btn.innerHTML = originalContent;
+                    btn.disabled = false;
+                    lucide.createIcons();
+                }
+            }, 50);
+        }
+
+        // --- Tools Logic ---
+
+        function setTool(tool) {
+            // Cleanup previous tool
+            if (currentTool === 'crop') cancelCrop();
+            resetFiltersUI();
+            
+            currentTool = tool;
+            
+            // UI Updates
+            document.querySelectorAll('.tool-btn').forEach(b => {
+                b.classList.remove('bg-zinc-800', 'text-violet-400', 'text-violet-400');
+                b.classList.add('text-zinc-400');
+            });
+            
+            document.getElementById('tools-panel').classList.add('hidden');
+            document.querySelectorAll('.tool-control').forEach(c => c.classList.add('hidden'));
+
+            canvas.style.cursor = 'default';
+
+            if (tool) {
+                const btn = document.getElementById(`btn-${tool}`);
+                btn.classList.remove('text-zinc-400');
+                btn.classList.add('bg-zinc-800');
+                btn.classList.add('text-violet-400');
+                
+                document.getElementById('tools-panel').classList.remove('hidden');
+                document.getElementById(`control-${tool}`).classList.remove('hidden');
+                
+                // Set Title
+                const titles = { 'crop': 'Crop Image', 'resize': 'Resize', 'color': 'Adjust Colors', 'eraser': 'Magic Eraser', 'history': 'History' };
+                document.getElementById('panel-title').innerText = titles[tool];
+
+                // Tool Specific Cursors & Logic
+                if (tool === 'crop') canvas.style.cursor = 'crosshair';
+                if (tool === 'eraser') canvas.style.cursor = 'cell'; 
+                if (tool === 'history') renderHistoryList();
+            }
+        }
+
+        function closePanel() {
+            setTool(null);
+        }
+
+        // --- Resize Tool ---
+
+        function updateResizeInputs() {
+            document.getElementById('resize-w').value = canvas.width;
+            document.getElementById('resize-h').value = canvas.height;
+        }
+
+        document.getElementById('resize-w').addEventListener('input', (e) => handleResizeInput('w', e.target.value));
+        document.getElementById('resize-h').addEventListener('input', (e) => handleResizeInput('h', e.target.value));
+
+        function handleResizeInput(type, value) {
+            const ratio = document.getElementById('aspect-ratio').checked;
+            if (!ratio || !value) return;
+
+            const aspect = canvas.width / canvas.height;
+            if (type === 'w') {
+                document.getElementById('resize-h').value = Math.round(value / aspect);
+            } else {
+                document.getElementById('resize-w').value = Math.round(value * aspect);
+            }
+        }
+
+        function applyResize() {
+            const w = parseInt(document.getElementById('resize-w').value);
+            const h = parseInt(document.getElementById('resize-h').value);
+            
+            if (w && h) {
+                const tempCanvas = document.createElement('canvas');
+                const tempCtx = tempCanvas.getContext('2d');
+                tempCanvas.width = w;
+                tempCanvas.height = h;
+                tempCtx.drawImage(canvas, 0, 0, w, h);
+                
+                canvas.width = w;
+                canvas.height = h;
+                ctx.drawImage(tempCanvas, 0, 0);
+                saveState();
+                setTool(null);
+            }
+        }
+
+        // --- Color Tool ---
+        
+        function updateFilter(name, value) {
+            if(name === 'hue-rotate') filters.hue = value;
+            if(name === 'brightness') filters.brightness = value;
+            if(name === 'contrast') filters.contrast = value;
+            if(name === 'saturate') filters.saturate = value;
+
+            document.getElementById('val-hue').innerText = filters.hue + 'deg';
+            document.getElementById('val-brightness').innerText = filters.brightness + '%';
+            document.getElementById('val-contrast').innerText = filters.contrast + '%';
+            document.getElementById('val-saturate').innerText = filters.saturate + '%';
+
+            renderFiltersPreview();
+        }
+
+        function renderFiltersPreview() {
+            // CSS Filter preview (Non-destructive until commit)
+            const filterString = `brightness(${filters.brightness}%) contrast(${filters.contrast}%) saturate(${filters.saturate}%) hue-rotate(${filters.hue}deg)`;
+            canvas.style.filter = filterString;
+        }
+
+        function commitFilters() {
+            // Apply filters to actual canvas pixels
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = canvas.width;
+            tempCanvas.height = canvas.height;
+            const tCtx = tempCanvas.getContext('2d');
+            
+            const filterString = `brightness(${filters.brightness}%) contrast(${filters.contrast}%) saturate(${filters.saturate}%) hue-rotate(${filters.hue}deg)`;
+            tCtx.filter = filterString;
+            tCtx.drawImage(canvas, 0, 0);
+            
+            ctx.clearRect(0,0,canvas.width, canvas.height);
+            ctx.drawImage(tempCanvas, 0, 0);
+            
+            // Reset CSS preview
+            canvas.style.filter = 'none';
+            resetFiltersUI();
+            saveState();
+            setTool(null);
+        }
+
+        function resetFiltersUI() {
+            filters = { brightness: 100, contrast: 100, saturate: 100, hue: 0 };
+            document.querySelectorAll('#control-color input[type=range]').forEach(i => {
+                if(i.max == "360") i.value = 0;
+                else i.value = 100;
+            });
+            updateFilter('reset', 0); // Updates text labels
+            canvas.style.filter = 'none';
+        }
+
+        function resetFilters() {
+            resetFiltersUI();
+        }
+
+        // --- Crop Tool ---
+
+        wrapper.addEventListener('mousedown', (e) => {
+            if (currentTool !== 'crop' || !currentImage) return;
+            isDragging = true;
+            
+            // Get mouse pos relative to canvas
+            const rect = canvas.getBoundingClientRect();
+            startX = e.clientX - rect.left;
+            startY = e.clientY - rect.top;
+            
+            selectionBox.style.display = 'block';
+            selectionBox.style.left = (canvas.offsetLeft + startX) + 'px';
+            selectionBox.style.top = (canvas.offsetTop + startY) + 'px';
+            selectionBox.style.width = '0px';
+            selectionBox.style.height = '0px';
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+
+            const rect = canvas.getBoundingClientRect();
+            let currentX = e.clientX - rect.left;
+            let currentY = e.clientY - rect.top;
+
+            // Bounds checking
+            currentX = Math.max(0, Math.min(currentX, rect.width));
+            currentY = Math.max(0, Math.min(currentY, rect.height));
+
+            const width = currentX - startX;
+            const height = currentY - startY;
+
+            selectionBox.style.width = Math.abs(width) + 'px';
+            selectionBox.style.height = Math.abs(height) + 'px';
+            
+            if (width < 0) selectionBox.style.left = (canvas.offsetLeft + currentX) + 'px';
+            if (height < 0) selectionBox.style.top = (canvas.offsetTop + currentY) + 'px';
+
+            // Store normalized coordinates (0-1) relative to visual size
+            selectionRect = {
+                x: (width < 0 ? currentX : startX) / rect.width,
+                y: (height < 0 ? currentY : startY) / rect.height,
+                w: Math.abs(width) / rect.width,
+                h: Math.abs(height) / rect.height
+            };
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+
+        function applyCrop() {
+            if (!selectionRect) return;
+
+            // Convert normalized coords to actual pixel coords
+            const realX = selectionRect.x * canvas.width;
+            const realY = selectionRect.y * canvas.height;
+            const realW = selectionRect.w * canvas.width;
+            const realH = selectionRect.h * canvas.height;
+
+            if (realW < 1 || realH < 1) return;
+
+            // Create cropped image
+            const imageData = ctx.getImageData(realX, realY, realW, realH);
+            canvas.width = realW;
+            canvas.height = realH;
+            ctx.putImageData(imageData, 0, 0);
+
+            cancelCrop();
+            saveState();
+            fitZoom();
+        }
+
+        function cancelCrop() {
+            selectionBox.style.display = 'none';
+            selectionRect = null;
+        }
+
+        // --- Magic Eraser (Transparency) ---
+
+        canvas.addEventListener('click', (e) => {
+            if (currentTool !== 'eraser') return;
+
+            // Get click coordinates
+            const rect = canvas.getBoundingClientRect();
+            // Map visual coordinates to actual canvas pixel coordinates
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+
+            const x = Math.floor((e.clientX - rect.left) * scaleX);
+            const y = Math.floor((e.clientY - rect.top) * scaleY);
+
+            const tolerance = parseInt(document.getElementById('tolerance').value);
+
+            floodFillTransparency(x, y, tolerance);
+            saveState();
+        });
+
+        function floodFillTransparency(startX, startY, tolerance) {
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const data = imageData.data;
+            
+            // Target color
+            const targetIdx = (startY * canvas.width + startX) * 4;
+            const r0 = data[targetIdx];
+            const g0 = data[targetIdx + 1];
+            const b0 = data[targetIdx + 2];
+            const a0 = data[targetIdx + 3];
+
+            // Stack for BFS
+            const pixelStack = [[startX, startY]];
+            const visited = new Set();
+
+            // Heuristic: If we are clicking a transparent pixel, do nothing
+            if (a0 === 0) return;
+
+            while (pixelStack.length) {
+                const newPos = pixelStack.pop();
+                const x = newPos[0];
+                const y = newPos[1];
+                
+                const key = x + "," + y;
+                if(visited.has(key)) continue;
+                
+                const pixelPos = (y * canvas.width + x) * 4;
+                
+                // Check if out of bounds
+                if (x < 0 || x >= canvas.width || y < 0 || y >= canvas.height) continue;
+
+                // Color match check
+                const r = data[pixelPos];
+                const g = data[pixelPos + 1];
+                const b = data[pixelPos + 2];
+                const a = data[pixelPos + 3];
+
+                if (colorMatch(r,g,b,a, r0,g0,b0,a0, tolerance)) {
+                    // Set alpha to 0
+                    data[pixelPos + 3] = 0;
+                    visited.add(key);
+
+                    // Add neighbors
+                    pixelStack.push([x + 1, y]);
+                    pixelStack.push([x - 1, y]);
+                    pixelStack.push([x, y + 1]);
+                    pixelStack.push([x, y - 1]);
+                }
+            }
+
+            ctx.putImageData(imageData, 0, 0);
+        }
+
+        function colorMatch(r1, g1, b1, a1, r2, g2, b2, a2, tolerance) {
+            const diffR = Math.abs(r1 - r2);
+            const diffG = Math.abs(g1 - g2);
+            const diffB = Math.abs(b1 - b2);
+            const diffA = Math.abs(a1 - a2);
+            
+            // Max difference is 255 * 4 (or just check RGB)
+            // Simple tolerance check: average difference percentage
+            const avgDiff = (diffR + diffG + diffB) / 3;
+            const toleranceVal = (tolerance / 100) * 255;
+
+            return avgDiff <= toleranceVal;
+        }
+
+
+        // --- Zoom & View ---
+        
+        function zoom(delta) {
+            scale += delta;
+            if (scale < 0.1) scale = 0.1;
+            applyScale();
+        }
+
+        function fitZoom() {
+            // Calculate scale to fit canvas in wrapper
+            const wrapperRect = wrapper.getBoundingClientRect();
+            const pad = 64; // padding
+            const availW = wrapperRect.width - pad;
+            const availH = wrapperRect.height - pad;
+            
+            const scaleW = availW / canvas.width;
+            const scaleH = availH / canvas.height;
+            
+            scale = Math.min(scaleW, scaleH, 1); // Don't zoom in if image is small
+            if(scale < 0.1) scale = 0.1;
+            
+            applyScale();
+        }
+
+        function applyScale() {
+            canvas.style.width = (canvas.width * scale) + 'px';
+            canvas.style.height = (canvas.height * scale) + 'px';
+            document.getElementById('zoom-level').innerText = Math.round(scale * 100) + '%';
+            
+            // Update selection box if active to stay aligned
+            if (selectionBox.style.display === 'block') {
+                cancelCrop();
+            }
+        }
+
+
+        // --- Download ---
+        
+        let currentFormat = 'png';
+
+        function showDownloadModal() {
+            if(!currentImage) return;
+            document.getElementById('download-modal').style.display = 'flex';
+            selectFormat('png');
+        }
+
+        function selectFormat(fmt) {
+            currentFormat = fmt;
+            document.querySelectorAll('.fmt-btn').forEach(b => {
+                b.classList.remove('bg-violet-600', 'text-white', 'border-transparent', 'shadow-lg');
+                b.classList.add('bg-zinc-800', 'text-zinc-300', 'border-zinc-700');
+            });
+            
+            const btn = document.getElementById(`fmt-${fmt}`);
+            btn.classList.remove('bg-zinc-800', 'text-zinc-300', 'border-zinc-700');
+            btn.classList.add('bg-violet-600', 'text-white', 'border-transparent', 'shadow-lg');
+
+            const qCtrl = document.getElementById('quality-control');
+            if (fmt === 'jpeg' || fmt === 'webp') {
+                qCtrl.classList.remove('hidden');
+            } else {
+                qCtrl.classList.add('hidden');
+            }
+        }
+
+        function downloadImage() {
+            const name = document.getElementById('filename-input').value || 'image';
+            const quality = parseInt(document.getElementById('quality-slider').value) / 100;
+            
+            let mime = 'image/png';
+            if(currentFormat === 'jpeg') mime = 'image/jpeg';
+            if(currentFormat === 'webp') mime = 'image/webp';
+
+            // Note: JPEG doesn't support transparency, will fill black.
+            // If JPEG, we should composite over white background.
+            if (currentFormat === 'jpeg') {
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = canvas.width;
+                tempCanvas.height = canvas.height;
+                const tCtx = tempCanvas.getContext('2d');
+                tCtx.fillStyle = '#FFFFFF';
+                tCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+                tCtx.drawImage(canvas, 0, 0);
+                
+                const link = document.createElement('a');
+                link.download = `${name}.${currentFormat}`;
+                link.href = tempCanvas.toDataURL(mime, quality);
+                link.click();
+            } else {
+                const link = document.createElement('a');
+                link.download = `${name}.${currentFormat}`;
+                link.href = canvas.toDataURL(mime, quality);
+                link.click();
+            }
+            document.getElementById('download-modal').style.display = 'none';
+        }
+
+        // Drag and Drop support
+        document.body.addEventListener('dragover', e => e.preventDefault());
+        document.body.addEventListener('drop', e => {
+            e.preventDefault();
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                document.getElementById('fileInput').files = e.dataTransfer.files;
+                handleFileSelect({ target: { files: e.dataTransfer.files } });
+            }
+        });
+        
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+                e.preventDefault();
+                undo();
+            }
+            if ((e.ctrlKey || e.metaKey) && e.key === 'y') {
+                e.preventDefault();
+                redo();
+            }
+        });
+
+    </script>
+</body>
+</html>
